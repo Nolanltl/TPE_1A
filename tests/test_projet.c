@@ -195,6 +195,30 @@ static void test_create_RAG(void) {
     verifie_liste("RAG b29 (dernier block)", rag, 29, NULL, 0);
 }
 
+static void test_closest_region_repair(void)
+{
+    image img = FAIRE_image();
+    int vals[4] = {10, 12, 100, 200}, i, a, b;
+    double c;
+    RAG r;
+
+    image_initialize(img, 1, 4, 1);
+    image_debut(img);
+    for (i = 0; i < 4; i++)
+    {
+        image_ecrire_pixel(img, &vals[i]);
+        image_pixel_suivant(img);
+    }
+
+    r = create_RAG(img, 4, 1);
+    RAG_merge_region(r, 1, 2);
+    c = RAG_give_closest_region(r, &a, &b);
+
+    assert(a == 0 && b == 2);            /* 1 a été remplacé par son père 2 */
+    assert(r->neighbors[0]->block == 2); /* la liste de 0 a été réparée */
+    assert(c > 1410.6 && c < 1410.7);    /* 1*2/3 * (10-56)^2 */
+}
+
 int main(void) {
     static const char *images[] = {"3stone.ppm", "anemone.ppm", "fille.ppm",    "fleurs.ppm",
                                 "house.ppm",  "lenna.ppm",   "papillon.ppm", "zelda.ppm"};
@@ -204,6 +228,7 @@ int main(void) {
     test_moments_gris();
     test_moments_couleur();
     test_create_RAG();
+    test_closest_region_repair();
 
     for (a = 0; a < sizeof images / sizeof images[0]; a++)
         for (g = 0; g < sizeof grilles / sizeof grilles[0]; g++)

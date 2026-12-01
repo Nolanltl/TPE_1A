@@ -2,7 +2,8 @@
 #include "moment.h"
 #include <stdlib.h>
 
-struct moments {
+struct moments
+{
     int M0;
     double M1[3];
     double M2[3];
@@ -11,12 +12,14 @@ struct moments {
 typedef struct cellule *cellule;
 typedef struct moments *moments;
 
-struct cellule {
+struct cellule
+{
     int block;
     cellule next;
 };
 
-struct RAG {
+struct RAG
+{
     int size;
     image img;
     moments m;
@@ -24,29 +27,37 @@ struct RAG {
     cellule *neighbors;
 };
 
-RAG create_RAG(image img, int n, int m) {
+RAG create_RAG(image img, int n, int m)
+// entree : image img, int n, m
+// sortie : RAG rag
+// initialise un RAG à partir d'une image et d'une grille n*m
+{
     RAG rag = malloc(sizeof(struct RAG));
     int p;
     cellule c;
-
+    // initialisation des champs du RAG
     rag->size = n * m;
     rag->img = img;
     rag->m = malloc(rag->size * sizeof(struct moments));
     rag->father = malloc(rag->size * sizeof(int));
     rag->neighbors = malloc(rag->size * sizeof(cellule));
 
-    for (p = 0; p < rag->size; p++) {
+    // initialisation des moments et des voisins pour chaque bloc
+    for (p = 0; p < rag->size; p++)
+    {
         give_moments(img, p, n, m, &rag->m[p].M0, rag->m[p].M1, rag->m[p].M2);
         rag->father[p] = p;
         rag->neighbors[p] = NULL;
 
-        if (p / n < m - 1) {
+        if (p / n < m - 1)
+        {
             c = malloc(sizeof(struct cellule));
             c->block = p + n;
             c->next = rag->neighbors[p];
             rag->neighbors[p] = c;
         }
-        if (p % n < n - 1) {
+        if (p % n < n - 1)
+        {
             c = malloc(sizeof(struct cellule));
             c->block = p + 1;
             c->next = rag->neighbors[p];
@@ -56,15 +67,131 @@ RAG create_RAG(image img, int n, int m) {
     return rag;
 }
 
-
-double RAG_give_closet_region(RAG rag,int*a,int*b)
+static double val_fussion(RAG r, int i, int j, int dim)
+// entree : RAG r, int i, j, dim
+// sortie : double val
+// calcule la valeur de fusion entre les régions i et j du RAG r
 {
-    int size = rag->size;
-    int 
-    for(int i=0;i<size;i++)
-    {
-        while(rag->father[i] ==i)
-            i = rag->father[i];
-    }
+    double d = 0.0, mi, mj, a, b;
+    int k;
 
+    for (k = 0; k < dim; k++)
+    {
+        mi = r->m[i].M1[k] / r->m[i].M0;
+        mj = r->m[j].M1[k] / r->m[j].M0;
+        d += (mi - mj) * (mi - mj);
+    }
+    a = (double)r->m[i].M0;
+    b = (double)r->m[j].M0;
+    return a * b / (a + b) * d;
+}
+
+double RAG_give_closest_region(RAG r, int *best_i, int *best_j)
+// entree : RAG r, int *best_i, *best_j
+// sortie : double min_augmentation
+// calcule la valeur de fusion minimale entre les régions du RAG r et retourne les indices
+// des deux régions correspondantes dans best_i et best_j
+{
+    double min_augmentation = -1;
+
+    *best_i = -1;
+    *best_j = -1;
+    for (int i = 0; i < r->size; i++)
+    {
+        if (r->father[i] == i)
+        {
+            for (cellule c = r->neighbors[i]; c != NULL; c = c->next)
+            // Pour tout les voisins de i, on calcule la valeur de fusion et on garde la plus petite
+            {
+
+                int root = c->block;
+                while (r->father[root] != root)
+                    root = r->father[root];
+                c->block = root;
+
+                if (root == i)
+                    continue;
+
+                double augmentation = val_fussion(r, i, c->block, image_give_dim(r->img));
+                if (min_augmentation == -1 || augmentation < min_augmentation)
+                {
+                    min_augmentation = augmentation;
+                    *best_i = i;
+                    *best_j = c->block;
+                }
+            }
+        }
+    }
+    // On remet les indices dans l'ordre croissant
+    if (*best_i > *best_j)
+    {
+        int tmp = *best_i;
+        *best_i = *best_j;
+        *best_j = tmp;
+    }
+    return min_augmentation;
+}
+
+static void add_voisin(cellule *head, int v)
+// entree : cellule *head, int v
+// ajoute un voisin v à la liste des voisins pointée par head en gardant la liste triée
+{
+    /*ajout d'un voisin à la liste des voisins en restant triée*/
+    cellule n;
+
+    while (*head != NULL && (*head)->block < v)
+        head = &(*head)->next;
+
+    if (*head != NULL && (*head)->block == v) /* déjà présent */
+        return;
+
+    n = malloc(sizeof(*n));
+    n->block = v;
+    n->next = *head;
+    *head = n;
+}
+
+void RAG_merge_region(RAG rag, int i, int j)
+// entree : RAG rag, int i, j
+// fusionne les régions i et j du RAG rag en modifiant les moments, le tableau father et la liste des voisins
+{
+    // Modification des moments
+    rag->m[j].M0 += rag->m[i].M0;
+    for (int k = 0; k < 3; k++)
+    {
+        rag->m[j].M1[k] += rag->m[i].M1[k];
+        rag->m[j].M2[k] += rag->m[i].M2[k];
+    }
+    // Modification du tableau father
+    rag->father[i] = j;
+
+    // Modification de la liste des voisins
+    cellule c = rag->neighbors[i];
+    while (c != NULL)
+    {
+        cellule next = c->next;
+        if (c->block != j && c->block != i)
+            add_voisin(&rag->neighbors[j], c->block);
+        free(c);
+        c = next;
+    }
+    rag->neighbors[i] = NULL;
+}
+
+int RAG_give_size(RAG rag)
+// entree : RAG rag
+// sortie : int size
+// retourne le nombre de régions dans le RAG rag
+{
+    return rag->size;
+}
+
+void RAG_normalize(RAG rag)
+// entree : RAG rag
+// normalise le tableau father du RAG rag pour que chaque région pointe directement vers sa racine
+{
+    for (int i = rag->size - 1; i >= 0; i--)
+    {
+        rag->father[i] = rag->father[rag->father[i]];
+    }
 }
