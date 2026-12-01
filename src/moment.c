@@ -1,26 +1,34 @@
-#include <stdio.h>
-#include <PROJET_FONDEMENTS/MODULE_IMAGE/include/image.h>
+#include "../PROJET_FONDEMENTS/MODULE_IMAGE/include/image.h"
 
-void give_moment(image img, int i,int n,int m, int *M0, double*M1,double*M2)
-{   
-    // entrer : 
-    // Calculer les moments d'ordre 0, 1 et 2 pour le bloc d'image correspondant à l'indice i dans une grille de n colonnes et m lignes.
+void give_moments(image img, int p, int n, int m, int *M0, double *M1, double *M2) {
+    int L = image_give_largeur(img);
+    int H = image_give_hauteur(img);
+    int dim = image_give_dim(img);
 
-    
-    int largeur_im = image_give_largeur(img);
-    int hauteur_im = image_give_hauteur(img);
-    Point p;
+    int bi = p / n;
+    int bj = p % n;
 
-    int largeur_bloc = largeur_im/n;
-    int hauteur_bloc = hauteur_im/m;
+    int x0 = (int)((long)bj * L / n);
+    int x1 = (int)((long)(bj + 1) * L / n);
+    int y0 = (int)((long)bi * H / m);
+    int y1 = (int)((long)(bi + 1) * H / m);
 
-    for (int y = 0; y < hauteur_bloc; y++) {
-        for (int x = 0; x < largeur_bloc; x++) {
-            int pixel_x = x + (i % n) * largeur_bloc;
-            int pixel_y = y + (i / n) * hauteur_bloc;
+    int i, j, k;
+    int *pix;
 
-                }
+    *M0 = 0;
+    for (k = 0; k < 3; k++) {
+        M1[k] = 0.0;
+        M2[k] = 0.0;
+    }
+
+    for (i = y0; i < y1; i++)
+        for (j = x0; j < x1; j++) {
+            pix = image_get_pixel(img, i, j);
+            (*M0)++;
+            for (k = 0; k < dim; k++) {
+                M1[k] += pix[k];
+                M2[k] += (double)pix[k] * pix[k];
             }
         }
-    }
 }
