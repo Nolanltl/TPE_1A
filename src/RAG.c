@@ -2,31 +2,6 @@
 #include "moment.h"
 #include <stdlib.h>
 
-struct moments
-{
-    int M0;
-    double M1[3];
-    double M2[3];
-};
-
-typedef struct cellule *cellule;
-typedef struct moments *moments;
-
-struct cellule
-{
-    int block;
-    cellule next;
-};
-
-struct RAG
-{
-    int size;
-    image img;
-    moments m;
-    int *father;
-    cellule *neighbors;
-};
-
 RAG create_RAG(image img, int n, int m)
 // entree : image img, int n, m
 // sortie : RAG rag
@@ -37,6 +12,8 @@ RAG create_RAG(image img, int n, int m)
     cellule c;
     // initialisation des champs du RAG
     rag->size = n * m;
+    rag->n_grid = n;
+    rag->m_grid = m;
     rag->img = img;
     rag->m = malloc(rag->size * sizeof(struct moments));
     rag->father = malloc(rag->size * sizeof(int));
@@ -178,14 +155,6 @@ void RAG_merge_region(RAG rag, int i, int j)
     rag->neighbors[i] = NULL;
 }
 
-int RAG_give_size(RAG rag)
-// entree : RAG rag
-// sortie : int size
-// retourne le nombre de régions dans le RAG rag
-{
-    return rag->size;
-}
-
 void RAG_normalize(RAG rag)
 // entree : RAG rag
 // normalise le tableau father du RAG rag pour que chaque région pointe directement vers sa racine
@@ -194,4 +163,68 @@ void RAG_normalize(RAG rag)
     {
         rag->father[i] = rag->father[rag->father[i]];
     }
+}
+
+void mean_color_block(RAG rag, int p, int *red, int *green, int *blue)
+{
+    int L = image_give_largeur(rag->img); // en pixel
+    int H = image_give_hauteur(rag->img); // en pixel
+
+    int nb_pixel = 0;
+    int sum_red = 0;
+    int sum_green = 0;
+    int sum_blue = 0;
+
+    int bi = p / rag->n_grid;
+    int bj = p % rag->n_grid;
+
+    int x0 = (int)((long)bj * L / rag->n_grid);
+    int x1 = (int)((long)(bj + 1) * L / rag->n_grid);
+    int y0 = (int)((long)bi * H / rag->m_grid);
+    int y1 = (int)((long)(bi + 1) * H / (rag->m_grid));
+
+    int i, j;
+    int *pix;
+
+    for (i = y0; i < y1; i++)
+        for (j = x0; j < x1; j++)
+        {
+            pix = image_get_pixel(rag->img, i, j);
+            sum_red += pix[0];
+            sum_green += pix[1];
+            sum_blue += pix[2];
+            nb_pixel++;
+        }
+
+    if (nb_pixel != 0)
+    {
+        *red = sum_red / nb_pixel;
+        *green = sum_green / nb_pixel;
+        *blue = sum_blue / nb_pixel;
+    }
+}
+
+void RAG_give_mean_color(RAG rag, int p, int *mean_color)
+{
+    int parent = rag->father[p];
+    int nombre_block = 0;
+
+    int mean_red;
+    int mean_green;
+    int mean_blue;
+
+    for (int i = 0; i < rag->size; i++)
+    {
+        if (rag->father[i] == parent)
+        {
+            mean_color_block(rag, i, mean_red, mean_green, mean_blue);
+            nombre_block++;
+            mean_color[0] += mean_red;
+            mean_color[1] += mean_green;
+            mean_color[2] += mean_blue;
+        }
+    }
+    mean_color[0] = mean_color[0] / nombre_block;
+    mean_color[1] = mean_color[1] / nombre_block;
+    mean_color[2] = mean_color[2] / nombre_block;
 }
