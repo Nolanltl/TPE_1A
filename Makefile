@@ -38,4 +38,13 @@ build:
 clean:
 	rm -rf build/*
 
+IMG ?= $(IMAGES)/lenna.ppm
+
+build/bench: tests/bench.c $(filter-out build/main.o,$(OBJ)) $(LIBIMAGE) | build
+	$(CC) $(CFLAGS) -o $@ $^ -lm
+
+bench: build/bench
+	./build/bench $(IMG) > build/temps.dat
+	gnuplot tests/courbe.gp
+	
 .PHONY: all test clean FORCE
