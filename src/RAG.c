@@ -209,15 +209,19 @@ void RAG_give_mean_color(RAG rag, int p, int *mean_color)
     int parent = rag->father[p];
     int nombre_block = 0;
 
-    int mean_red;
-    int mean_green;
-    int mean_blue;
+    mean_color[0] = 0;
+    mean_color[1] = 0;
+    mean_color[2] = 0;
 
     for (int i = 0; i < rag->size; i++)
     {
         if (rag->father[i] == parent)
         {
-            mean_color_block(rag, i, mean_red, mean_green, mean_blue);
+            int mean_red = 0;
+            int mean_green = 0;
+            int mean_blue = 0;
+
+            mean_color_block(rag, i, &mean_red, &mean_green, &mean_blue);
             nombre_block++;
             mean_color[0] += mean_red;
             mean_color[1] += mean_green;

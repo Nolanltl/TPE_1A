@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "../src/RAG.c"
+#include "merge.h"
 
 
 #ifndef IMAGES_DIR
@@ -219,6 +220,36 @@ static void test_closest_region_repair(void)
     assert(c > 1410.6 && c < 1410.7);    /* 1*2/3 * (10-56)^2 */
 }
 
+static void test_create_output_image(void)
+{
+    image img = FAIRE_image();
+    int pixels[6] = {20, 30, 40, 200, 210, 220};
+    image output;
+    int *pixel;
+    RAG rag;
+
+    image_initialize(img, 3, 2, 1);
+    image_debut(img);
+    for (int i = 0; i < 2; i++)
+    {
+        image_ecrire_pixel(img, &pixels[i * 3]);
+        image_pixel_suivant(img);
+    }
+
+    rag = create_RAG(img, 2, 1);
+    RAG_merge_region(rag, 0, 1);
+    output = create_output_image(rag);
+
+    pixel = image_get_pixel(output, 0, 0);
+    verifie("output mean red pixel 0", pixel[0], 110);
+    verifie("output mean green pixel 0", pixel[1], 120);
+    verifie("output mean blue pixel 0", pixel[2], 130);
+    pixel = image_get_pixel(output, 0, 1);
+    verifie("output mean red pixel 1", pixel[0], 110);
+    verifie("output mean green pixel 1", pixel[1], 120);
+    verifie("output mean blue pixel 1", pixel[2], 130);
+}
+
 int main(void) {
     static const char *images[] = {"3stone.ppm", "anemone.ppm", "fille.ppm",    "fleurs.ppm",
                                 "house.ppm",  "lenna.ppm",   "papillon.ppm", "zelda.ppm"};
@@ -229,6 +260,7 @@ int main(void) {
     test_moments_couleur();
     test_create_RAG();
     test_closest_region_repair();
+    test_create_output_image();
 
     for (a = 0; a < sizeof images / sizeof images[0]; a++)
         for (g = 0; g < sizeof grilles / sizeof grilles[0]; g++)
