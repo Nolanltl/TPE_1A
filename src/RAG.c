@@ -155,7 +155,7 @@ void RAG_merge_region(RAG rag, int i, int j)
     rag->neighbors[i] = NULL;
 }
 
-void RAG_normalize(RAG rag)
+void RAG_normalize_parent(RAG rag)
 // entree : RAG rag
 // normalise le tableau father du RAG rag pour que chaque région pointe directement vers sa racine
 {
@@ -206,29 +206,10 @@ void mean_color_block(RAG rag, int p, int *red, int *green, int *blue)
 
 void RAG_give_mean_color(RAG rag, int p, int *mean_color)
 {
-    int parent = rag->father[p];
-    int nombre_block = 0;
+    int root = p;
+    while (rag->father[root] != root)
+        root = rag->father[root];
 
-    mean_color[0] = 0;
-    mean_color[1] = 0;
-    mean_color[2] = 0;
-
-    for (int i = 0; i < rag->size; i++)
-    {
-        if (rag->father[i] == parent)
-        {
-            int mean_red = 0;
-            int mean_green = 0;
-            int mean_blue = 0;
-
-            mean_color_block(rag, i, &mean_red, &mean_green, &mean_blue);
-            nombre_block++;
-            mean_color[0] += mean_red;
-            mean_color[1] += mean_green;
-            mean_color[2] += mean_blue;
-        }
-    }
-    mean_color[0] = mean_color[0] / nombre_block;
-    mean_color[1] = mean_color[1] / nombre_block;
-    mean_color[2] = mean_color[2] / nombre_block;
+    for (int k = 0; k < 3; k++)
+        mean_color[k] = (int)(rag->m[root].M1[k] / rag->m[root].M0);
 }

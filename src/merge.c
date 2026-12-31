@@ -52,7 +52,7 @@ image create_output_image(RAG rag)
 
     image img_out = FAIRE_image();
 
-    image_initialize(img_out, 3, L, H);
+    image_initialize(img_out, image_give_dim(rag->img), L, H);
 
     int (*tab_mean)[3] = malloc(rag->size * sizeof(*tab_mean));
     for (int i = 0; i < rag->size; i++)
