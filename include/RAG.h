@@ -39,6 +39,6 @@ extern void RAG_merge_region(RAG, int, int);
 
 extern void RAG_give_mean_color(RAG, int, int *);
 
-extern void RAG_normalize_parent(RAG);
+extern void RAG_normalize_parents(RAG);
 
 #endif

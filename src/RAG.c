@@ -155,52 +155,13 @@ void RAG_merge_region(RAG rag, int i, int j)
     rag->neighbors[i] = NULL;
 }
 
-void RAG_normalize_parent(RAG rag)
+void RAG_normalize_parents(RAG rag)
 // entree : RAG rag
 // normalise le tableau father du RAG rag pour que chaque région pointe directement vers sa racine
 {
     for (int i = rag->size - 1; i >= 0; i--)
     {
         rag->father[i] = rag->father[rag->father[i]];
-    }
-}
-
-void mean_color_block(RAG rag, int p, int *red, int *green, int *blue)
-{
-    int L = image_give_largeur(rag->img); // en pixel
-    int H = image_give_hauteur(rag->img); // en pixel
-
-    int nb_pixel = 0;
-    int sum_red = 0;
-    int sum_green = 0;
-    int sum_blue = 0;
-
-    int bi = p / rag->n_grid;
-    int bj = p % rag->n_grid;
-
-    int x0 = (int)((long)bj * L / rag->n_grid);
-    int x1 = (int)((long)(bj + 1) * L / rag->n_grid);
-    int y0 = (int)((long)bi * H / rag->m_grid);
-    int y1 = (int)((long)(bi + 1) * H / (rag->m_grid));
-
-    int i, j;
-    int *pix;
-
-    for (i = y0; i < y1; i++)
-        for (j = x0; j < x1; j++)
-        {
-            pix = image_get_pixel(rag->img, i, j);
-            sum_red += pix[0];
-            sum_green += pix[1];
-            sum_blue += pix[2];
-            nb_pixel++;
-        }
-
-    if (nb_pixel != 0)
-    {
-        *red = sum_red / nb_pixel;
-        *green = sum_green / nb_pixel;
-        *blue = sum_blue / nb_pixel;
     }
 }
 

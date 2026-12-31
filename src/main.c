@@ -23,8 +23,19 @@ int main(int argc , char **argv)
     threshold = atof(argv[4]);
 
     img = FAIRE_image();
-    image_charger(img, argv[1]);
-    
+
+    if (image_charger(img, argv[1]) != 0)
+    {
+        fprintf(stderr, "Impossible de charger %s\n", argv[1]);
+        return 1;
+    }
+    if (blocks_per_row < 1 || blocks_per_row > image_give_largeur(img) ||
+        blocks_per_column < 1 || blocks_per_column > image_give_hauteur(img))
+    {
+        fprintf(stderr, "Nombre de blocs invalide\n");
+        return 1;
+    }
+
     rag = create_RAG(img, blocks_per_row, blocks_per_column);
     perform_merge(rag, threshold);
     output = create_output_image(rag);

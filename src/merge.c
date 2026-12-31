@@ -13,11 +13,12 @@ void perform_merge(RAG rag, double seuil)
         RAG_merge_region(rag, best_i, best_j);
         min_augmentation = RAG_give_closest_region(rag, &best_i, &best_j);
     }
+    RAG_normalize_parents(rag);
 }
 
 void perform_merge_1(RAG rag, double x)
-// entree : RAG rag, double seuil
-// merge jusqu'à ce que la valeur de fusion minimale soit supérieure à seuil
+// entree : RAG rag, double x
+// merge jusqu'à ce que la valeur de fusion minimale soit supérieure à x fois l'augmentation minimale initiale
 {
     int best_i, best_j;
     double min_augmentation = RAG_give_closest_region(rag, &best_i, &best_j);
@@ -27,6 +28,7 @@ void perform_merge_1(RAG rag, double x)
         RAG_merge_region(rag, best_i, best_j);
         min_augmentation = RAG_give_closest_region(rag, &best_i, &best_j);
     }
+    RAG_normalize_parents(rag);
 }
 
 void perform_merge_autre_seuil(RAG rag, int K)
