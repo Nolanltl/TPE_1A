@@ -1,4 +1,3 @@
-cat > tests/courbe.gp << 'EOF'
 set terminal png size 800,600
 set output "build/courbe.png"
 set xlabel "m"
@@ -9,6 +8,3 @@ set key left top
 stats "build/temps.dat" using 1:3 nooutput
 c = STATS_max_y / STATS_max_x**4
 plot "build/temps.dat" using 1:3 with linespoints title "mesure", c*x**4 title "c.m^4"
-EOF
-gnuplot tests/courbe.gp
-code build/courbe.png
